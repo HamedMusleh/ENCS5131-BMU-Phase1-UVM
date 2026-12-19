@@ -1,0 +1,14 @@
+sim/simv
+sim/simv.daidir/
+sim/simv.vdb/
+sim/csrc/
+sim/logs/
+sim/cov_report/
+*.fsdb
+*.vpd
+*.key
+vc_hdrs.h
+novas*
+verdiLog/
+DVEfiles/
+work/

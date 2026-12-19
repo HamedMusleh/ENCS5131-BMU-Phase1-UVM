@@ -11,7 +11,7 @@ The RTL in [`rtl/`](rtl/) is the design under test and is **not modified**: this
 |---|---|---|
 | Interface, sequence item, sequencer, driver, monitor, agent | Student A | done |
 | `top_tb`, all sequences, Makefile, sanity check (Task 3) | Student A | done |
-| Verification plan: stimulus strategy + interface protocol | Student A | to do |
+| Verification plan: stimulus strategy + interface protocol | Student A | done (`docs/Verification_Plan.md`) |
 | Scoreboard + golden model, coverage subscriber | Student B | to do |
 | `bmu_env` (add scoreboard/coverage), extra tests | Student B | placeholder ready |
 | Verification plan (features, corner cases, coverage matrix), bug report | Student B | to do |
