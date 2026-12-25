@@ -52,6 +52,11 @@ class bmu_pipeline_seq extends bmu_base_seq;
       repeat ($urandom_range(8, 2)) send_rand_op(bmu_op_e'($urandom_range(21, 0)));
       send_idle($urandom_range(5, 1));
     end
+
+    // f) valid -> 10 idle -> valid
+    send_rand_op(bmu_op_e'($urandom_range(21, 0)));
+    send_idle(10);
+    send_rand_op(bmu_op_e'($urandom_range(21, 0)));
   endtask : body
 
 endclass : bmu_pipeline_seq

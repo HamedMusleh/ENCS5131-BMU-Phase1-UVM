@@ -35,6 +35,13 @@ class bmu_reset_seq extends bmu_base_seq;
       finish_item(item);
     end
 
+    // one more reset cycle, this time with valid_i = 0
+    item = bmu_seq_item::type_id::create("item");
+    start_item(item);
+    if (!item.randomize() with { rst_n == 1'b0; valid == 1'b0; })
+      `uvm_error(get_type_name(), "randomize failed")
+    finish_item(item);
+
     // idle right after reset: rd_o must hold the reset value 0
     send_idle(2);
 
