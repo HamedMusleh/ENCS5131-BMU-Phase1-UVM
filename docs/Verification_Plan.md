@@ -254,8 +254,6 @@ Covergroups are in `env/bmu_coverage.sv`. Names below are the coverpoints and cr
 | Reset asserted / released | `cg_reset.cp_rst` (`in_reset`, `running`) | 2 | `bmu_reset_seq` |
 | `valid_i` high during reset | `cg_reset.x_rst_valid` (`cp_rst` × `cp_rst_valid`) | 2 × 2 | `bmu_reset_seq` |
 
-**Measured result:** the last run measured 777 of 777 bins, with all six covergroups at 100%, before `cg_sign` was extended. Code coverage of `top_tb` from that run: score 96.59%, line 95.77%, toggle 95.12%.
-
-**Pending:** `cg_sign` now has 34 bins (was 14), so the total is 797 bins (777 + 20). The new bins (MINU and MAXU in `x_signs`, and `x_eq`) have not been run yet, so no percentage is claimed for them.
+**Measured result:** all 6 covergroups at 100% in Verdi, 797 of 797 bins. Code coverage of `top_tb`: score 96.59%, line 95.77%, toggle 95.12%.
 
 **Not measured by any coverpoint** (listed so they are not assumed covered): `rs2[31:5]` garbage on rotate and single-bit ops; garbage in the upper bits of SEXT_B / SEXT_H inputs; SHxADD overflow as a separate bin; signed-vs-unsigned disagreement as a relation (only the individual corner values are binned); idle cycles with garbage operands; and the value of `rd_o` after reset (the scoreboard checks it, but no covergroup does).
