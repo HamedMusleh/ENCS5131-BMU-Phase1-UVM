@@ -10,7 +10,8 @@
 //   cg_shamt  : valid, not in reset    shift amount 0..31 x {ROL,ROR,BSET,BCLR,BINV,BEXT}
 //   cg_corner : valid, not in reset    corner values of rs1 x all ops,
 //                                      corner values of rs2 x ops that use rs2
-//   cg_sign   : valid, not in reset    sign(rs1) x sign(rs2) x {MIN,MAX}
+//   cg_sign   : valid, not in reset    {MIN,MAX,MINU,MAXU} x sign(rs1) x sign(rs2),
+//                                      and {MIN,MAX,MINU,MAXU} x (rs1 == rs2)
 //   cg_pipe   : every non-reset cycle  back-to-back, idle between valids,
 //                                      idle run lengths (long idle)
 // ============================================================================
@@ -29,6 +30,7 @@ class bmu_coverage extends uvm_subscriber #(bmu_seq_item);
   bit [4:0]    t_shamt;
   bit          t_rs1_neg;
   bit          t_rs2_neg;
+  bit          t_eq;            // rs1 == rs2
 
   //3. Pipeline state
   bit          prev_valid;      // valid_i of the previous non-reset cycle
@@ -102,11 +104,13 @@ class bmu_coverage extends uvm_subscriber #(bmu_seq_item);
     x_rs2_op : cross cp_rs2c, cp_op_rs2;
   endgroup
 
-  // Signs of the MIN / MAX operands
+  // Signs of the MIN / MAX / MINU / MAXU operands, and equal operands
   covergroup cg_sign;
     cp_minmax : coverpoint t_op {
-      bins min_op = {BMU_MIN};
-      bins max_op = {BMU_MAX};
+      bins min_op  = {BMU_MIN};
+      bins max_op  = {BMU_MAX};
+      bins minu_op = {BMU_MINU};
+      bins maxu_op = {BMU_MAXU};
     }
     cp_s1 : coverpoint t_rs1_neg {
       bins pos = {0};
@@ -117,6 +121,11 @@ class bmu_coverage extends uvm_subscriber #(bmu_seq_item);
       bins neg = {1};
     }
     x_signs : cross cp_minmax, cp_s1, cp_s2;
+    cp_eq : coverpoint t_eq {
+      bins equal     = {1};
+      bins different = {0};
+    }
+    x_eq : cross cp_minmax, cp_eq;
   endgroup
 
   // Pipeline transitions (sampled on every non-reset cycle)
@@ -162,6 +171,7 @@ class bmu_coverage extends uvm_subscriber #(bmu_seq_item);
     t_shamt   = t.rs2[4:0];
     t_rs1_neg = t.rs1[31];
     t_rs2_neg = t.rs2[31];
+    t_eq      = (t.rs1 == t.rs2);
 
     cg_reset.sample();
 
@@ -197,7 +207,7 @@ class bmu_coverage extends uvm_subscriber #(bmu_seq_item);
     `uvm_info(get_type_name(), $sformatf("  opcodes (22 ops + NOP)      : %6.2f %%", cg_op.get_coverage()),     UVM_NONE)
     `uvm_info(get_type_name(), $sformatf("  shift amount x rot/bit ops  : %6.2f %%", cg_shamt.get_coverage()),  UVM_NONE)
     `uvm_info(get_type_name(), $sformatf("  corner values                : %6.2f %%", cg_corner.get_coverage()), UVM_NONE)
-    `uvm_info(get_type_name(), $sformatf("  MIN/MAX sign combinations   : %6.2f %%", cg_sign.get_coverage()),   UVM_NONE)
+    `uvm_info(get_type_name(), $sformatf("  MIN/MAX/MINU/MAXU sign+eq  : %6.2f %%", cg_sign.get_coverage()),   UVM_NONE)
     `uvm_info(get_type_name(), $sformatf("  pipeline transitions        : %6.2f %%", cg_pipe.get_coverage()),   UVM_NONE)
     `uvm_info(get_type_name(), $sformatf("  TOTAL                       : %6.2f %%", $get_coverage()),          UVM_NONE)
     `uvm_info(get_type_name(), $sformatf("  reset seen                  : %s", reset_seen ? "YES" : "NO"),      UVM_NONE)

@@ -243,7 +243,8 @@ Covergroups are in `env/bmu_coverage.sv`. Names below are the coverpoints and cr
 | Shift amount 0–31 × ROL, ROR, BSET, BCLR, BINV, BEXT | `cg_shamt.x_shamt_op` (`cp_shamt` × `cp_shop`) | 32 × 6 | `bmu_shamt_sweep_seq` |
 | rs1 corner values × all operations | `cg_corner.x_rs1_op` (`cp_rs1c` × `cp_op_all`) | 11 × 23 | `bmu_corner_seq`, `bmu_count_seq`, `bmu_minmax_seq`, `bmu_ext_addr_seq` |
 | rs2 corner values × operations that read rs2 | `cg_corner.x_rs2_op` (`cp_rs2c` × `cp_op_rs2`) | 11 × 16 | `bmu_corner_seq`, `bmu_minmax_seq` |
-| Signs of rs1 and rs2 for MIN and MAX | `cg_sign.x_signs` (`cp_minmax` × `cp_s1` × `cp_s2`) | 2 × 2 × 2 | `bmu_minmax_seq`, `bmu_random_seq` |
+| Signs of rs1 and rs2 for MIN, MAX, MINU, MAXU | `cg_sign.x_signs` (`cp_minmax` × `cp_s1` × `cp_s2`) | 4 × 2 × 2 = 16 | `bmu_minmax_seq`, `bmu_random_seq` |
+| Equal and different operands for MIN, MAX, MINU, MAXU | `cg_sign.x_eq` (`cp_minmax` × `cp_eq`) | 4 × 2 = 8 | `bmu_minmax_seq` (equal operands), `bmu_random_seq` |
 | Back-to-back valid | `cg_pipe.cp_trans` (`back_to_back`) | 1 | `bmu_corner_seq`, `bmu_pipeline_seq` |
 | Valid followed by idle | `cg_pipe.cp_trans` (`valid_to_idle`) | 1 | `bmu_pipeline_seq` |
 | Idle followed by valid | `cg_pipe.cp_trans` (`idle_to_valid`) | 1 | `bmu_pipeline_seq` |
@@ -253,6 +254,8 @@ Covergroups are in `env/bmu_coverage.sv`. Names below are the coverpoints and cr
 | Reset asserted / released | `cg_reset.cp_rst` (`in_reset`, `running`) | 2 | `bmu_reset_seq` |
 | `valid_i` high during reset | `cg_reset.x_rst_valid` (`cp_rst` × `cp_rst_valid`) | 2 × 2 | `bmu_reset_seq` |
 
-**Measured result:** all six covergroups at 100% (777 of 777 bins). Code coverage of `top_tb`: score 96.59%, line 95.77%, toggle 95.12%.
+**Measured result:** the last run measured 777 of 777 bins, with all six covergroups at 100%, before `cg_sign` was extended. Code coverage of `top_tb` from that run: score 96.59%, line 95.77%, toggle 95.12%.
 
-**Not measured by any coverpoint** (listed so they are not assumed covered): `rs2[31:5]` garbage on rotate and single-bit ops; garbage in the upper bits of SEXT_B / SEXT_H inputs; SHxADD overflow as a separate bin; equal operands for MIN, MAX, MINU, MAXU; signed-vs-unsigned disagreement as a relation (only the individual corner values are binned); the MINU and MAXU sign combinations (`cg_sign` covers MIN and MAX only); idle cycles with garbage operands; and the value of `rd_o` after reset (the scoreboard checks it, but no covergroup does).
+**Pending:** `cg_sign` now has 34 bins (was 14), so the total is 797 bins (777 + 20). The new bins (MINU and MAXU in `x_signs`, and `x_eq`) have not been run yet, so no percentage is claimed for them.
+
+**Not measured by any coverpoint** (listed so they are not assumed covered): `rs2[31:5]` garbage on rotate and single-bit ops; garbage in the upper bits of SEXT_B / SEXT_H inputs; SHxADD overflow as a separate bin; signed-vs-unsigned disagreement as a relation (only the individual corner values are binned); idle cycles with garbage operands; and the value of `rd_o` after reset (the scoreboard checks it, but no covergroup does).
