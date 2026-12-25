@@ -17,7 +17,48 @@
 
 ## 1. Features Under Test
 
-*(Student B)*
+### 1.1 Operations (`bmu_pkg::bmu_op_e`)
+
+Behaviour is taken from the specification; the reference column gives its section.
+
+| Operation | Opcode | Extension | Behaviour | Spec |
+|---|:-:|:-:|---|:-:|
+| `BMU_SH1ADD` | 0 | Zba | `rd = (rs1 << 1) + rs2`, mod 2³² | 5.1 |
+| `BMU_SH2ADD` | 1 | Zba | `rd = (rs1 << 2) + rs2`, mod 2³² | 5.1 |
+| `BMU_SH3ADD` | 2 | Zba | `rd = (rs1 << 3) + rs2`, mod 2³² | 5.1 |
+| `BMU_ANDN` | 3 | Zbb | `rs1 & ~rs2` | 4 |
+| `BMU_ORN` | 4 | Zbb | `rs1 \| ~rs2` | 4 |
+| `BMU_XNOR` | 5 | Zbb | `~(rs1 ^ rs2)` | 4 |
+| `BMU_CLZ` | 6 | Zbb | Leading zeros from bit 31; 32 if `rs1 = 0` | 5.2 |
+| `BMU_CTZ` | 7 | Zbb | Trailing zeros from bit 0; 32 if `rs1 = 0` | 5.2 |
+| `BMU_CPOP` | 8 | Zbb | Number of set bits, 0 to 32 | 5.2 |
+| `BMU_SEXT_B` | 9 | Zbb | Bit 7 replicated into `[31:8]`, `rs1[7:0]` passed through | 5.2 |
+| `BMU_SEXT_H` | 10 | Zbb | Bit 15 replicated into `[31:16]`, `rs1[15:0]` passed through | 5.2 |
+| `BMU_MIN` | 11 | Zbb | Signed minimum of `rs1`, `rs2` | 5.3 |
+| `BMU_MAX` | 12 | Zbb | Signed maximum of `rs1`, `rs2` | 5.3 |
+| `BMU_MINU` | 13 | Zbb | Unsigned minimum | 5.3 |
+| `BMU_MAXU` | 14 | Zbb | Unsigned maximum | 5.3 |
+| `BMU_ROL` | 15 | Zbb | Rotate `rs1` left by `rs2[4:0]`; shift 0 returns `rs1` | 5.4 |
+| `BMU_ROR` | 16 | Zbb | Rotate `rs1` right by `rs2[4:0]`; shift 0 returns `rs1` | 5.4 |
+| `BMU_REV8` | 17 | Zbb | Byte order of `rs1` reversed | 5.4 |
+| `BMU_BSET` | 18 | Zbs | `rs1 \| (1 << rs2[4:0])` | 5.5 |
+| `BMU_BCLR` | 19 | Zbs | `rs1 & ~(1 << rs2[4:0])` | 5.5 |
+| `BMU_BINV` | 20 | Zbs | `rs1 ^ (1 << rs2[4:0])` | 5.5 |
+| `BMU_BEXT` | 21 | Zbs | `{31'b0, rs1[rs2[4:0]]}` | 5.5 |
+| `BMU_NOP` | 63 | Control | Returns 0, whatever the operands | 4 |
+
+### 1.2 Interface features
+
+| ID | Feature | Spec | Checked by |
+|---|---|:-:|---|
+| F1 | 1-cycle latency | 3 | Scoreboard pairs inputs of edge T with outputs of edge T+1 |
+| F2 | Throughput of 1 operation per cycle | 3 | Back-to-back traffic in `bmu_corner_seq`, `bmu_pipeline_seq` |
+| F3 | `valid_o` low on idle cycles | 3 | Scoreboard expects `valid_o = 0` when `valid = 0` |
+| F4 | `rd_o` holds its last result while `valid_i = 0` | 2.1, 3 | Scoreboard hold rule; `bmu_pipeline_seq` (1-cycle and 20-cycle idle) |
+| F5 | Operands ignored while `valid_i = 0` | 2.1 | Idle items carry random `op`, `rs1`, `rs2` |
+| F6 | While `rst_n = 0`: `valid_o = 0`, `rd_o = 0` | 3 | Scoreboard reset rule; `bmu_reset_seq` |
+| F7 | Recovery after reset | 3 | `bmu_reset_seq` operations after reset |
+| F8 | Only `rs2[4:0]` used by rotate and single-bit ops | 2.1 | `bmu_shamt_sweep_seq` with garbage in `rs2[31:5]` |
 
 ---
 
@@ -77,7 +118,32 @@
 
 ## 3. Corner Cases and Boundary Conditions
 
-*(Student B)*
+| Case | Operations | Expected result | Covered by |
+|---|---|---|---|
+| `rs1 = 0` | CLZ, CTZ | 32 | `bmu_count_seq`, `bmu_corner_seq` |
+| `rs1 = 0` / `0xFFFFFFFF` | CPOP | 0 / 32 | `bmu_count_seq`, `bmu_corner_seq` |
+| `rs1[31] = 1` | CLZ | 0 | `bmu_count_seq` (walking one), `bmu_corner_seq` |
+| `rs1[0] = 1` | CTZ | 0 | `bmu_count_seq` (walking one), `bmu_corner_seq` |
+| `rs1 = 0x80000000` | CTZ | 31 | `bmu_count_seq`, `bmu_corner_seq` |
+| Walking one / walking zero / thermometer codes | CLZ, CTZ, CPOP | Count of leading / trailing zeros / set bits | `bmu_count_seq` |
+| Byte sign bit 7 set / clear, bit 6 set / clear, garbage in `[31:8]` | SEXT_B | Bit 7 replicated, `[7:0]` passed through | `bmu_ext_addr_seq` |
+| Halfword sign bit 15 set / clear, bit 14 set / clear, garbage in `[31:16]` | SEXT_H | Bit 15 replicated, `[15:0]` passed through | `bmu_ext_addr_seq` |
+| Overflow and wrap-around (for example `0x80000000`, `0xFFFFFFFF`, `0xE0000001` as operands) | SH1ADD, SH2ADD, SH3ADD | Sum mod 2³² | `bmu_ext_addr_seq`, `bmu_corner_seq` |
+| All sign combinations, both operand orders | MIN, MAX | Signed result | `bmu_minmax_seq` |
+| `rs1 = rs2` | MIN, MAX, MINU, MAXU | The operand | `bmu_minmax_seq` |
+| Signed and unsigned disagree (`0x80000000` vs `0x7FFFFFFF`, `0xFFFFFFFF` vs `0`) | MIN, MAX, MINU, MAXU | Signed and unsigned results differ | `bmu_minmax_seq`, `bmu_corner_seq` |
+| Shift amount 0 | ROL, ROR | `rs1` returned | `bmu_shamt_sweep_seq`, `bmu_corner_seq` |
+| Shift amount 31 | ROL, ROR, BSET, BCLR, BINV, BEXT | Bit 31 handled | `bmu_shamt_sweep_seq` |
+| Garbage in `rs2[31:5]` | ROL, ROR, BSET, BCLR, BINV, BEXT | Ignored | `bmu_shamt_sweep_seq` |
+| Byte reverse with distinct byte patterns | REV8 | Byte order reversed | `bmu_ext_addr_seq` |
+| `rs1`, `rs2` all 0 / all 1 / alternating | ANDN, ORN, XNOR | Per formula | `bmu_ext_addr_seq` |
+| NOP with non-zero operands | NOP | 0 | `bmu_ext_addr_seq` |
+| Random operands on an idle cycle | All (`valid_i = 0`) | `rd_o` holds, operands ignored | `bmu_pipeline_seq`, `bmu_random_seq` |
+| 20 idle cycles after a result | Any | `rd_o` holds the result | `bmu_pipeline_seq` |
+| `valid_i = 1` during reset | Any | Ignored; `valid_o = 0`, `rd_o = 0` | `bmu_reset_seq` |
+| `valid_i = 0` during reset | Any | `valid_o = 0`, `rd_o = 0` | `bmu_reset_seq` |
+| Idle right after reset | Any | `rd_o = 0` | `bmu_reset_seq` |
+| Back-to-back operations | All | One result per cycle | `bmu_corner_seq`, `bmu_pipeline_seq` |
 
 ---
 
@@ -152,10 +218,41 @@ Three layers of stimulus are used together, as in Lab 6:
 
 ## 5. Checking Strategy
 
-*(Student B)*
+Implemented in `env/bmu_scoreboard.sv`; the monitor (`bmu_monitor`) feeds it.
+
+1. **Input.** The monitor publishes one `bmu_seq_item` per clock cycle after the first reset release, including idle cycles. Each item holds the inputs captured on edge T (`rst_n`, `valid`, `op`, `rs1`, `rs2`) and the outputs sampled on edge T+1 (`valid_o`, `rd`). `rst_n` in the item is `0` if reset was active on edge T or T+1.
+2. **Golden predictor.** `predict(op, rs1, rs2)` is written from the specification only. It covers all 22 operations and NOP, returns 0 for any other value, and uses helper functions for CLZ and CTZ (both return 32 for zero).
+3. **Expected values, per item:**
+   - `rst_n = 0`: expect `valid_o = 0` and `rd = 0`. The held value is cleared.
+   - `valid = 1`: expect `valid_o = 1` and `rd = predict(op, rs1, rs2)`. The held value becomes that result.
+   - `valid = 0`: expect `valid_o = 0` and `rd = held value` (hold rule, spec section 3).
+4. **Comparison.** `valid_o` and `rd` are compared with `===` and `!==`, so X or Z values count as mismatches. Both must match for the cycle to pass.
+5. **Error reporting.** A mismatch calls `uvm_error` with the failure kind, op name, `rs1`, `rs2`, `valid_i`, and the expected and actual `valid_o` and `rd`. The kind is the op name for valid cycles, `HOLD` for idle cycles, and `RESET` for reset cycles. At most 5 errors per kind are printed; every failure is counted.
+6. **Report.** `report_phase` prints the number of cycles checked, passed and failed, and the failures per kind. If no cycle was checked, it issues an error. The base test reports FAILED if any error was raised.
+7. **Sanity test.** `bmu_sanity_test` also has its own cycle-by-cycle checker. The scoreboard is part of the same environment, so both run.
 
 ---
 
 ## 6. Coverage Matrix
 
-*(Student B)*
+Covergroups are in `env/bmu_coverage.sv`. Names below are the coverpoints and crosses in the code.
+
+| Feature / corner case | Covergroup . coverpoint or cross | Bins | Sequences |
+|---|---|---|---|
+| 22 operations + NOP | `cg_op.cp_op` | 23 (`ops[]`) | `bmu_corner_seq`, `bmu_pipeline_seq`, `bmu_random_seq` |
+| Shift amount 0–31 × ROL, ROR, BSET, BCLR, BINV, BEXT | `cg_shamt.x_shamt_op` (`cp_shamt` × `cp_shop`) | 32 × 6 | `bmu_shamt_sweep_seq` |
+| rs1 corner values × all operations | `cg_corner.x_rs1_op` (`cp_rs1c` × `cp_op_all`) | 11 × 23 | `bmu_corner_seq`, `bmu_count_seq`, `bmu_minmax_seq`, `bmu_ext_addr_seq` |
+| rs2 corner values × operations that read rs2 | `cg_corner.x_rs2_op` (`cp_rs2c` × `cp_op_rs2`) | 11 × 16 | `bmu_corner_seq`, `bmu_minmax_seq` |
+| Signs of rs1 and rs2 for MIN and MAX | `cg_sign.x_signs` (`cp_minmax` × `cp_s1` × `cp_s2`) | 2 × 2 × 2 | `bmu_minmax_seq`, `bmu_random_seq` |
+| Back-to-back valid | `cg_pipe.cp_trans` (`back_to_back`) | 1 | `bmu_corner_seq`, `bmu_pipeline_seq` |
+| Valid followed by idle | `cg_pipe.cp_trans` (`valid_to_idle`) | 1 | `bmu_pipeline_seq` |
+| Idle followed by valid | `cg_pipe.cp_trans` (`idle_to_valid`) | 1 | `bmu_pipeline_seq` |
+| Idle followed by idle | `cg_pipe.cp_trans` (`idle_idle`) | 1 | `bmu_pipeline_seq`, `bmu_random_seq` |
+| Idle gap between valids: 0, 1, 2–4, 5–19, 20+ | `cg_pipe.cp_gap` (`b2b`, `gap_1`, `gap_2_4`, `gap_5_19`, `gap_long`) | 5 | `bmu_pipeline_seq` |
+| Idle run length: 1, 2–19, 20+ | `cg_pipe.cp_idle` (`idle_1`, `idle_2_19`, `idle_long`) | 3 | `bmu_pipeline_seq` |
+| Reset asserted / released | `cg_reset.cp_rst` (`in_reset`, `running`) | 2 | `bmu_reset_seq` |
+| `valid_i` high during reset | `cg_reset.x_rst_valid` (`cp_rst` × `cp_rst_valid`) | 2 × 2 | `bmu_reset_seq` |
+
+**Measured result:** all six covergroups at 100% (777 of 777 bins). Code coverage of `top_tb`: score 96.59%, line 95.77%, toggle 95.12%.
+
+**Not measured by any coverpoint** (listed so they are not assumed covered): `rs2[31:5]` garbage on rotate and single-bit ops; garbage in the upper bits of SEXT_B / SEXT_H inputs; SHxADD overflow as a separate bin; equal operands for MIN, MAX, MINU, MAXU; signed-vs-unsigned disagreement as a relation (only the individual corner values are binned); the MINU and MAXU sign combinations (`cg_sign` covers MIN and MAX only); idle cycles with garbage operands; and the value of `rd_o` after reset (the scoreboard checks it, but no covergroup does).
