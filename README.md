@@ -12,9 +12,9 @@ The RTL in [`rtl/`](rtl/) is the design under test and is **not modified**: this
 | Interface, sequence item, sequencer, driver, monitor, agent | Student A | done |
 | `top_tb`, all sequences, Makefile, sanity check (Task 3) | Student A | done |
 | Verification plan: stimulus strategy + interface protocol | Student A | done (`docs/Verification_Plan.md`) |
-| Scoreboard + golden model, coverage subscriber | Student B | to do |
-| `bmu_env` (add scoreboard/coverage), extra tests | Student B | placeholder ready |
-| Verification plan (features, corner cases, coverage matrix), bug report | Student B | to do |
+| Scoreboard + golden model, coverage subscriber | Student B | done |
+| `bmu_env` (scoreboard and coverage connected) | Student B | done |
+| Verification plan (features, corner cases, coverage matrix), bug report | Student B | done (`docs/Verification_Plan.md`, `docs/Bug_Report.md`) |
 | Coverage closure, Verdi report, final report | Both | to do |
 
 ## Repository layout
@@ -24,10 +24,10 @@ rtl/      DUT (unchanged)
 tb/       bmu_if.sv, top_tb.sv
 agents/   bmu_seq_item, bmu_sequencer, bmu_driver, bmu_monitor, bmu_agent
 seq/      all sequences
-env/      bmu_env (scoreboard / coverage go here)
+env/      bmu_env, bmu_scoreboard, bmu_coverage
 tests/    bmu_test.sv (base + one test per sequence), bmu_sanity_test.sv
 sim/      Makefile, files.f
-docs/     specification, assignment, sanity table
+docs/     specification, assignment, sanity table, verification plan, bug report
 ```
 
 ## Interface contract (for the scoreboard and coverage)

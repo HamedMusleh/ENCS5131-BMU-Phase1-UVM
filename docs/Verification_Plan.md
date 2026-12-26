@@ -112,7 +112,7 @@ Behaviour is taken from the specification; the reference column gives its sectio
 |---|---|
 | Sanity sequence (Task 3), cycles 1–10 | 10/10 match the expected table (latency and back-to-back confirmed) |
 | Sanity cycle 11 (P4, hold) | **Mismatch:** `rd_o = 0x00000000`, expected `0x78563412`. DUT clears `rd_o` when `valid_i = 0` (see Bug Report) |
-| Full regression run (`bmu_regression_test`) | 7639 monitored cycles, 0 UVM errors, 0 fatals, no timeout |
+| Full regression run (`bmu_regression_test`, seed 1) | 7652 cycles checked by the scoreboard: 6706 passed, 946 failed. The failures come from the 8 DUT bugs in `Bug_Report.md` |
 
 ---
 

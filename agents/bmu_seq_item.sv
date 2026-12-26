@@ -29,9 +29,9 @@ class bmu_seq_item extends uvm_sequence_item;
   rand bit [31:0]   rs1;
   rand bit [31:0]   rs2;
 
-  //3. Response fields
-  bit               valid_o;
-  bit [31:0]        rd;
+  //3. Response fields (4-state, so X / Z on the DUT outputs is not hidden)
+  logic             valid_o;
+  logic [31:0]      rd;
 
   //4. Constructor
   function new(string name = "bmu_seq_item");
@@ -109,8 +109,8 @@ class bmu_seq_item extends uvm_sequence_item;
            (op      == rhs_.op)      &&
            (rs1     == rhs_.rs1)     &&
            (rs2     == rhs_.rs2)     &&
-           (valid_o == rhs_.valid_o) &&
-           (rd      == rhs_.rd);
+           (valid_o === rhs_.valid_o) &&
+           (rd      === rhs_.rd);
   endfunction : do_compare
 
   //9. convert2string
